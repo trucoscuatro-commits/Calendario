@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Calendario</title>
+  <meta name="theme-color" content="#f6f7f9">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Calendario">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="clock">
+      <div id="fecha" class="fecha"></div>
+      <div id="hora" class="hora"></div>
+    </div>
+    <section class="next" id="next" aria-live="polite"></section>
+    <div class="actions">
+      <button id="btn-add" class="btn-add" type="button">+ Añadir evento</button>
+      <div class="tools">
+        <button id="btn-sync" class="btn-sync" type="button" title="Actualizar ahora"></button>
+        <button id="btn-lugares" class="btn-sync" type="button" title="Tabla de trayectos">Trayectos</button>
+        <button id="btn-cfg" class="btn-icon" type="button" title="Conexión con Google Calendar" aria-label="Conexión">⚙</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+      <div class="week-wrap">
+        <section class="week" id="week" aria-label="Próximos 7 días"></section>
+      </div>
+      <h2 class="section-title">Semana siguiente · lo importante</h2>
+      <section class="later" id="later"></section>
+    </main>
+
+    <aside class="side">
+      <h2 class="section-title">Cuenta atrás · exámenes</h2>
+      <ol class="countdown" id="countdown"></ol>
+    </aside>
+  </div>
+
+  <dialog id="dlg-conexion" class="dlg">
+    <form method="dialog" id="form-conexion">
+      <h2>Conexión con Google Calendar</h2>
+      <p class="hint">Se guarda solo en este dispositivo. En el iPad, pégalo dentro de la app instalada (no en Safari).</p>
+      <label>URL de la aplicación web (termina en /exec)
+        <input id="in-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="https://script.google.com/macros/s/…/exec">
+      </label>
+      <label>Clave
+        <input id="in-clave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </label>
+      <p id="cfg-msg" class="cfg-msg" role="status"></p>
+      <div class="dlg-btns">
+        <button type="button" id="btn-desconectar" class="btn-ghost danger">Desconectar</button>
+        <span class="grow"></span>
+        <button type="button" id="btn-cancelar" class="btn-ghost">Cancelar</button>
+        <button type="submit" id="btn-guardar" class="btn-add">Guardar y probar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-evento" class="dlg dlg-evento">
+    <form id="form-evento" novalidate>
+      <div class="dlg-head">
+        <h2 id="ev-h">Nuevo evento</h2>
+        <button type="button" class="btn-icon" id="ev-cerrar" aria-label="Cerrar">✕</button>
+      </div>
+
+      <div class="chips quick" id="ev-rapidos">
+        <button type="button" class="chip" data-preset="particular">Clase particular</button>
+        <button type="button" class="chip" data-preset="estudio">Estudio</button>
+        <button type="button" class="chip" data-preset="deporte">Deporte</button>
+        <button type="button" class="chip" data-preset="otro">Otro</button>
+      </div>
+
+      <label class="fld">Título
+        <input id="ev-title" maxlength="120" autocomplete="off" placeholder="¿Qué es?">
+      </label>
+
+      <div class="fld"><span>Tipo</span><div class="chips" id="ev-tipos"></div></div>
+
+      <div class="fld"><span>Día</span>
+        <div class="chips" id="ev-dias"></div>
+        <input type="date" id="ev-fecha" class="small-input" aria-label="Otro día">
+      </div>
+
+      <label class="fld" id="fld-hora">Hora
+        <input type="time" id="ev-hora" step="300" class="small-input">
+      </label>
+
+      <div class="fld"><span>Duración</span><div class="chips" id="ev-duraciones"></div></div>
+
+      <label class="fld">Lugar
+        <input id="ev-lugar" list="lista-lugares" autocomplete="off" placeholder="Opcional">
+        <datalist id="lista-lugares"></datalist>
+      </label>
+      <p id="ev-salida" class="salida"></p>
+      <label class="fld sub" id="fld-min-lugar" hidden>Lugar nuevo: ¿cuántos minutos tardas desde Pacífico? (se guarda en tus trayectos)
+        <input type="number" id="ev-min-lugar" inputmode="numeric" min="0" max="600" class="small-input" placeholder="min">
+      </label>
+
+      <label class="check" id="fld-semanal"><input type="checkbox" id="ev-semanal"> Repetir cada semana</label>
+      <label class="fld sub" id="fld-hasta" hidden>Hasta (déjalo vacío para siempre)
+        <input type="date" id="ev-hasta" class="small-input">
+      </label>
+      <label class="check" id="fld-serie" hidden><input type="checkbox" id="ev-serie"> Cambiar título y lugar en todas las repeticiones</label>
+
+      <p id="ev-msg" class="cfg-msg" role="status"></p>
+      <div class="dlg-btns">
+        <button type="button" id="ev-borrar" class="btn-ghost danger" hidden>Borrar</button>
+        <span class="grow"></span>
+        <button type="button" id="ev-cancelar" class="btn-ghost">Cancelar</button>
+        <button type="submit" id="ev-guardar" class="btn-add">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-lugares" class="dlg dlg-evento">
+    <form id="form-lugares" novalidate>
+      <div class="dlg-head">
+        <h2>Trayectos desde Pacífico</h2>
+        <button type="button" class="btn-icon" id="lg-cerrar" aria-label="Cerrar">✕</button>
+      </div>
+      <p class="hint">Minutos de puerta a puerta. Se guarda en tu Google y se sincroniza entre el PC y el iPad.
+        El icono 🗺 abre la ruta en Google Maps para consultar el tiempo.</p>
+      <div id="lg-filas" class="lg-filas"></div>
+      <button type="button" id="lg-anadir" class="btn-ghost lg-anadir">+ Añadir lugar</button>
+      <p id="lg-msg" class="cfg-msg" role="status"></p>
+      <div class="dlg-btns">
+        <span class="grow"></span>
+        <button type="button" id="lg-cancelar" class="btn-ghost">Cancelar</button>
+        <button type="submit" id="lg-guardar" class="btn-add">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-borrar" class="dlg dlg-small">
+    <form method="dialog">
+      <h2>Borrar evento repetido</h2>
+      <p class="hint">¿Qué quieres borrar?</p>
+      <div class="dlg-col">
+        <button value="uno" class="btn-ghost danger">Solo este día</button>
+        <button value="serie" class="btn-ghost danger">Todas las repeticiones</button>
+        <button value="" class="btn-ghost">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="app.js"></script>
+  <script src="sync.js"></script>
+  <script src="editor.js"></script>
+  <script src="lugares.js"></script>
+</body>
+</html>
